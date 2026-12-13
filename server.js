@@ -269,7 +269,7 @@ function page(req, title, body, { nav = '' } = {}) {
   const t = tr(req), u = req.user;
   const nb = n => n ? ` <span class="nb">${n}</span>` : '';
   const links = u ? `<a href="${BASE}/panel" class="${nav === 'panel' ? 'on' : ''}">${t('nav_panel')}</a>${SELFHOST ? '' : u.role === 'admin' ? `<a href="${BASE}/admin/chat" class="${nav === 'chat' ? 'on' : ''}">${t('nav_msgs')}${nb(unreadAdmin())}</a>` : `<a href="${BASE}/panel/chat" class="${nav === 'chat' ? 'on' : ''}">${t('nav_msgs')}${nb(unreadUser(u.id))}</a>`}${u.role === 'admin' ? `<a href="${BASE}/admin" class="${nav === 'admin' ? 'on' : ''}">${t('nav_admin')}</a>` : ''}<span class="sp">${SELFHOST ? '' : esc(u.username)}</span>${SELFHOST ? '' : `<form method="post" action="${BASE}/logout"><input type="hidden" name="csrf" value="${req.csrf}"><button type="submit">${t('nav_logout')}</button></form>`}`
-    : `<a href="${BASE}/" class="sp">${t('nav_login')}</a>`;
+    : `<a href="${BASE}${SELFHOST ? '/' : '/admin'}" class="sp">${SELFHOST ? t('nav_login') : 'Admin'}</a>`;
   // messages flash : uniquement des clés connues du dictionnaire (pas de texte libre dans l'URL)
   const m = req.query.get('m'); const n = req.query.get('n');
   const flash = m && /^f_/.test(m) && i18n.has(m) ? `<div class="flash${req.query.get('ok') === '1' ? ' ok' : ''}" role="status">${esc(t(m, n ? String(n).slice(0, 6) : undefined))}</div>` : '';
@@ -591,6 +591,93 @@ function chatIndexPage(req) {
   return page(req, t('nav_msgs'), `<h1>${t('nav_msgs')}</h1>
 <div class="gt">${convs.map(u => { const m = lastMsg(u.last_id); return `<a class="cell" href="${BASE}/admin/chat/${u.id}"><div class="t">${esc(userLabel(u))} <small>${m.from_admin ? '↩ ' : ''}${esc(m.body.slice(0, 90))}${m.body.length > 90 ? '…' : ''}</small></div><span class="v small">${fmtDT(m.created, L)}${u.unread ? ' <span class="nb">' + u.unread + '</span>' : ''}</span></a><form class="inline" method="post" action="${BASE}/admin/chat/${u.id}?delete=1" style="display:flex;justify-content:flex-end;padding:0 10px 8px"><input type="hidden" name="csrf" value="${c}"><button class="sm bad" type="submit" title="${esc(t('chat_delete'))}">✕ ${t('chat_delete')}</button></form>`; }).join('') || `<div class="cell"><div class="t mut" style="font-weight:400">${t('chat_none')}</div></div>`}</div>
 ${others.length ? `<div class="sh">${t('chat_new')}</div><form class="gt" method="get" action="${BASE}/admin/chat/go"><div class="cell form"><div class="row" style="align-items:flex-end"><div style="flex:1"><select name="u" style="width:100%">${others.map(u => `<option value="${u.id}">${esc(userLabel(u))}</option>`).join('')}</select></div><button class="ok" type="submit">${t('chat_start')}</button></div></div></form>` : ''}`, { nav: 'chat' });
+}
+
+// ---------- iwayback.shop/brigitte (13 déc. 2026) : page de présentation animée + admin par compte MyRepoSpace ----------
+// Brigitte devient open source (chacun l'héberge) : la page publique présente le projet ; /admin = leo vza seulement,
+// identifiants MyRepoSpace vérifiés en lecture seule dans sa base (scrypt « s1$sel$empreinte »).
+const MRS_DB = process.env.MRS_DB || '/var/lib/myrepospace/myrepospace.db';
+const MRS_ADMINS = (process.env.BRIGITTE_ADMINS || 'leovza').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+function mrsLogin(user, pw) {
+  user = String(user || '').trim().toLowerCase(); pw = String(pw || '');
+  if (!MRS_ADMINS.includes(user) || pw.length < 1 || pw.length > 200) return false;
+  let r = null; try { const d = new DatabaseSync(MRS_DB, { readOnly: true }); r = d.prepare("SELECT username, role, banned, pass FROM users WHERE lower(username)=?").get(user); d.close(); } catch (e) { console.error('connexion MyRepoSpace :', e.message); return false; }
+  if (!r || r.role !== 'admin' || r.banned) return false;
+  const [v, salt, h] = String(r.pass || '').split('$'); if (v !== 's1' || !salt || !h) return false;
+  const got = crypto.scryptSync(pw, Buffer.from(salt, 'hex'), 64), want = Buffer.from(h, 'hex');
+  return got.length === want.length && crypto.timingSafeEqual(got, want);
+}
+const adminUser = () => db.prepare("SELECT * FROM users WHERE role='admin' ORDER BY id LIMIT 1").get();
+function adminLoginPage(req, bad) {
+  const t = tr(req), en = req.lang === 'en';
+  return page(req, 'Admin', `<div class="hero">${LOGO}<div><h1>Brigitte · Admin</h1><p>${en ? 'Sign in with your MyRepoSpace account.' : 'Connecte-toi avec ton compte MyRepoSpace.'}</p></div></div>
+${bad ? `<div class="flash">${en ? 'Wrong username or password.' : 'Identifiant ou mot de passe incorrect.'}</div>` : ''}
+<form class="gt" method="post" action="${BASE}/admin/login"><div class="cell form">
+<label for="u">${en ? 'Username' : 'Identifiant'}</label><input id="u" type="text" name="user" autocomplete="username" autocapitalize="off" required>
+<label for="pw">${en ? 'Password' : 'Mot de passe'}</label><input id="pw" type="password" name="pass" autocomplete="current-password" required>
+<button class="wide ok" type="submit">${en ? 'Sign in' : 'Se connecter'}</button></div></form>`);
+}
+function landingPage(req) {
+  const en = req.lang === 'en', T = (f, e) => en ? e : f, gh = setting('github_url', '');
+  const apps = [['twitter', 'Twitter 5.0.3', T('Fil, mentions, profils, tweets, j’aime, retweets, recherche, tendances, photos, vidéos, messages privés.', 'Timeline, mentions, profiles, tweets, likes, retweets, search, trends, photos, videos, DMs.')],
+    ['facebook', 'Facebook 11.0', T('Ton vrai fil d’actualité, j’aime, commentaires, notifications, recherche de personnes et de groupes.', 'Your real news feed, likes, comments, notifications, people and group search.')],
+    ['messenger', 'Messenger 2.7.2', T('Toutes tes discussions et l’historique, l’envoi, la réception en direct avec notifications, les groupes.', 'All your chats and history, sending, live receiving with notifications, groups.')]];
+  const css = `<style>
+.lp{margin:0 -12px}.lp *{box-sizing:border-box}
+@-webkit-keyframes up{from{opacity:0;-webkit-transform:translateY(24px)}to{opacity:1;-webkit-transform:none}}@keyframes up{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@-webkit-keyframes float{0%,100%{-webkit-transform:translateY(0)}50%{-webkit-transform:translateY(-10px)}}@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@-webkit-keyframes banner{0%,8%{-webkit-transform:translateY(-120%);opacity:0}14%,40%{-webkit-transform:none;opacity:1}48%,100%{-webkit-transform:translateY(-120%);opacity:0}}@keyframes banner{0%,8%{transform:translateY(-120%);opacity:0}14%,40%{transform:none;opacity:1}48%,100%{transform:translateY(-120%);opacity:0}}
+@-webkit-keyframes flow{to{background-position:40px 0}}@keyframes flow{to{background-position:40px 0}}
+@-webkit-keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(76,217,100,.6)}50%{box-shadow:0 0 0 7px rgba(76,217,100,0)}}@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(76,217,100,.6)}50%{box-shadow:0 0 0 7px rgba(76,217,100,0)}}
+@-webkit-keyframes dot{0%,80%,100%{opacity:.25}40%{opacity:1}}@keyframes dot{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.lp .an{opacity:0;-webkit-animation:up .8s ease forwards;animation:up .8s ease forwards}.lp .d1{-webkit-animation-delay:.15s;animation-delay:.15s}.lp .d2{-webkit-animation-delay:.3s;animation-delay:.3s}.lp .d3{-webkit-animation-delay:.45s;animation-delay:.45s}.lp .d4{-webkit-animation-delay:.6s;animation-delay:.6s}
+.lp-hero{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;-webkit-align-items:center;align-items:center;gap:26px;padding:34px 18px 26px}
+.lp-hero .txt{-webkit-flex:1 1 340px;flex:1 1 340px}.lp-hero h1{font-size:44px;line-height:1.05;margin:0 0 10px;letter-spacing:-.02em;color:#2d3642;text-shadow:0 1px 0 #fff}
+.lp-hero h1 span{background:linear-gradient(90deg,#1da1f2,#1877f2,#a033ff,#ff5c87);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+.lp-hero p{font-size:18px;color:#3d4757;margin:0 0 16px}.lp-cta a{display:inline-block;margin:0 8px 8px 0;padding:11px 18px;border-radius:12px;font-weight:700;text-decoration:none!important}
+.lp-cta .p{color:#fff;background:linear-gradient(#5a9df7,#1963cf);border:1px solid #0e4aa3;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 2px 6px rgba(0,0,0,.25)}.lp-cta .s{color:#2d3642;background:linear-gradient(#fff,#e3e6ea);border:1px solid #a7aab0}
+.lp-phone{-webkit-flex:0 0 230px;flex:0 0 230px;margin:0 auto;-webkit-animation:float 6s ease-in-out infinite;animation:float 6s ease-in-out infinite}
+.lp-phone .body{position:relative;width:230px;height:430px;border-radius:36px;background:linear-gradient(#3a3a3c,#111);padding:56px 14px;box-shadow:0 18px 40px rgba(0,0,0,.35),inset 0 0 0 2px #555}
+.lp-phone .scr{position:relative;height:100%;border-radius:4px;overflow:hidden;background:linear-gradient(#4b6ea8,#1c2f52);padding:30px 14px}
+.lp-phone .grid{display:-webkit-flex;display:flex;-webkit-justify-content:space-around;justify-content:space-around;margin-top:14px}.lp-phone .grid div{text-align:center;color:#fff;font-size:10px;text-shadow:0 1px 1px #000}
+.lp-phone .grid img{width:52px;height:52px;border-radius:12px;display:block;margin:0 auto 4px;box-shadow:0 2px 4px rgba(0,0,0,.5)}
+.lp-phone .ban{position:absolute;left:0;right:0;top:0;background:rgba(0,0,0,.82);color:#fff;font-size:11px;padding:7px 9px;display:-webkit-flex;display:flex;gap:7px;-webkit-align-items:center;align-items:center;-webkit-animation:banner 7s ease infinite;animation:banner 7s ease infinite}
+.lp-phone .ban img{width:20px;height:20px;border-radius:5px}.lp-phone .live{margin-top:22px;text-align:center;color:#dfe9ff;font-size:11px}.lp-phone .live i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#4cd964;margin-right:5px;-webkit-animation:pulse 2s infinite;animation:pulse 2s infinite}
+.lp-phone .typing{margin:16px auto 0;width:64px;padding:8px 10px;border-radius:14px;background:#e9e9eb;text-align:center}.lp-phone .typing b{display:inline-block;width:7px;height:7px;margin:0 2px;border-radius:50%;background:#888;-webkit-animation:dot 1.3s infinite;animation:dot 1.3s infinite}.lp-phone .typing b:nth-child(2){-webkit-animation-delay:.2s;animation-delay:.2s}.lp-phone .typing b:nth-child(3){-webkit-animation-delay:.4s;animation-delay:.4s}
+.lp-phone .btn0{position:absolute;bottom:12px;left:50%;margin-left:-19px;width:38px;height:38px;border-radius:50%;border:2px solid #555}
+.lp h2{font-size:24px;margin:30px 18px 12px;color:#2d3642;text-shadow:0 1px 0 #fff}
+.lp-flow{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;gap:0;padding:6px 12px}
+.lp-node{width:190px;text-align:center;background:#fff;border:1px solid #a7aab0;border-radius:14px;padding:14px 10px;box-shadow:0 2px 6px rgba(0,0,0,.12)}.lp-node b{display:block;font-size:15px;margin:6px 0 3px}.lp-node small{color:#6b6f78}.lp-node .ic{font-size:30px}
+.lp-link{width:70px;height:6px;border-radius:3px;background:repeating-linear-gradient(90deg,#1963cf 0 12px,transparent 12px 20px);background-size:40px 6px;-webkit-animation:flow 1s linear infinite;animation:flow 1s linear infinite;margin:0 6px}
+.lp-apps{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;gap:14px;padding:0 18px}.lp-app{-webkit-flex:1 1 260px;flex:1 1 260px;background:#fff;border:1px solid #a7aab0;border-radius:14px;padding:16px;box-shadow:0 2px 6px rgba(0,0,0,.12);-webkit-transition:-webkit-transform .2s;transition:transform .2s}
+.lp-app:hover{-webkit-transform:translateY(-4px);transform:translateY(-4px)}.lp-app img{width:54px;height:54px;border-radius:12px;float:left;margin:0 12px 6px 0;box-shadow:0 2px 4px rgba(0,0,0,.3)}.lp-app h3{margin:4px 0 4px;font-size:17px}.lp-app p{margin:0;color:#3d4757;font-size:14px;clear:none}
+.lp-pow{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;gap:12px;padding:0 18px}.lp-pow div{-webkit-flex:1 1 200px;flex:1 1 200px;background:linear-gradient(#2c3440,#1b2029);color:#dfe5ee;border-radius:14px;padding:16px;font-size:14px;box-shadow:0 3px 8px rgba(0,0,0,.25)}.lp-pow b{display:block;color:#fff;font-size:16px;margin-bottom:5px}
+.lp-code{margin:0 18px;background:#1b2029;color:#b9f6ca;border-radius:12px;padding:14px 16px;font:13px/1.5 Menlo,monospace;overflow-x:auto;white-space:pre}
+.lp-foot{text-align:center;color:#6b6f78;font-size:13px;margin:30px 0 10px}
+</style>`;
+  return page(req, 'Brigitte', css + `<div class="lp">
+<section class="lp-hero"><div class="txt"><h1 class="an">Brigitte<br><span>${T('iOS 6 revit.', 'iOS 6 lives again.')}</span></h1>
+<p class="an d1">${T('Tes apps d’origine — Twitter, Facebook, Messenger — reconnectées à tes vrais comptes d’aujourd’hui, sur ton vieil iPhone. Sans modifier les apps : un tweak et ton propre serveur.', 'The original apps — Twitter, Facebook, Messenger — reconnected to your real accounts of today, on your old iPhone. Without modifying the apps: one tweak and your own server.')}</p>
+<div class="lp-cta an d2">${gh ? `<a class="p" href="${esc(gh)}">${T('Code source sur GitHub', 'Source code on GitHub')}</a>` : `<a class="p" href="#install">${T('L’installer chez soi', 'Host it yourself')}</a>`}<a class="s" href="#comment">${T('Comment ça marche', 'How it works')}</a></div></div>
+<div class="lp-phone an d3"><div class="body"><div class="scr"><div class="ban"><img src="${BASE}/app/messenger.png" alt=""><span><b>Messenger</b> — Alex : ${T('on se voit ce soir ?', 'see you tonight?')}</span></div>
+<div class="grid"><div><img src="${BASE}/app/twitter.png" alt="">Twitter</div><div><img src="${BASE}/app/facebook.png" alt="">Facebook</div></div><div class="grid"><div><img src="${BASE}/app/messenger.png" alt="">Messenger</div></div>
+<div class="typing"><b></b><b></b><b></b></div><div class="live"><i></i>${T('connecté en direct', 'connected live')}</div></div><div class="btn0"></div></div></div></section>
+<h2 id="comment" class="an d1">${T('Comment ça marche', 'How it works')}</h2>
+<div class="lp-flow an d2"><div class="lp-node"><div class="ic">📱</div><b>${T('Ton iPhone iOS 6', 'Your iOS 6 iPhone')}</b><small>${T('apps d’origine + tweak Brigitte', 'original apps + Brigitte tweak')}</small></div><div class="lp-link"></div>
+<div class="lp-node"><div class="ic">🧠</div><b>Brigitte</b><small>${T('ton serveur traduit l’API de 2014 en web de 2026', 'your server translates the 2014 API into the 2026 web')}</small></div><div class="lp-link"></div>
+<div class="lp-node"><div class="ic">🌍</div><b>x.com · facebook.com · messenger.com</b><small>${T('tes vrais comptes', 'your real accounts')}</small></div></div>
+<h2 class="an d2">${T('Ce qui marche déjà', 'What already works')}</h2>
+<div class="lp-apps">${apps.map(([k, n, d], i) => `<div class="lp-app an d${i + 2}"><img src="${BASE}/app/${k}.png" alt=""><h3>${n}</h3><p>${d}</p></div>`).join('')}</div>
+<h2 class="an d3">${T('Sous le capot', 'Under the hood')}</h2>
+<div class="lp-pow an d3"><div><b>${T('Les vraies apps, intactes', 'The real apps, untouched')}</b>${T('Les IPA d’origine ne sont pas modifiées : un tweak redirige leurs requêtes vers ton serveur.', 'The original IPAs are not modified: a tweak redirects their requests to your server.')}</div>
+<div><b>${T('Protocoles de 2014 ressuscités', '2014 protocols brought back')}</b>${T('API v1.1 de Twitter, GraphQL et FQL de Facebook 11.0, synchro de Messenger : Brigitte les parle tous.', 'Twitter API v1.1, Facebook 11.0 GraphQL and FQL, Messenger sync: Brigitte speaks them all.')}</div>
+<div><b>${T('Un navigateur par compte', 'One browser per account')}</b>${T('Chaque bridge pilote un Chromium sans écran sur le web d’aujourd’hui, chiffrement de bout en bout compris.', 'Each bridge drives a headless Chromium on today’s web, end-to-end encryption included.')}</div>
+<div><b>${T('Temps réel et notifications', 'Real time and notifications')}</b>${T('Un message arrive sur messenger.com : ton iPhone sonne une seconde plus tard.', 'A message lands on messenger.com: your iPhone rings a second later.')}</div>
+<div><b>${T('Chez toi, à toi', 'At home, yours')}</b>${T('Tes cookies et tes messages ne quittent jamais ta machine. Mises à jour signées.', 'Your cookies and messages never leave your machine. Signed updates.')}</div></div>
+<h2 id="install" class="an d3">${T('L’installer chez soi', 'Host it yourself')}</h2>
+<div class="lp-code an d4">${esc(gh ? `git clone ${gh}.git\ncd ${gh.replace(/\/+$/, '').split('/').pop()}\n` : '# ' + T('code source bientôt sur GitHub', 'source code coming soon on GitHub') + '\n')}docker compose up -d --build
+# → http://${T('IP-de-ta-machine', 'your-machine-ip')}:8484/brigitte</div>
+<p class="lp-foot">${T('Brigitte, par leo vza — open source, licence MIT. Projet non officiel, sans lien avec X Corp. ni Meta.', 'Brigitte, by leo vza — open source, MIT license. Unofficial project, not affiliated with X Corp. or Meta.')} · <a href="${BASE}/admin">Admin</a></p></div>`);
 }
 
 // ---------- auto-hébergé : création du compte, accueil, serveur, mises à jour, Facebook ----------
@@ -920,7 +1007,7 @@ async function handle(req, res) {
   if (SELFHOST && /^\/(panel\/chat|admin\/chat|admin\/codes|admin\/waitlist|admin\/users|admin\/registration|waitlist)/.test(p)) { if (M === 'POST') req.resume(); return redirect(res, '/panel'); }
   if (M === 'POST') {
     form = await parseForm(req);
-    const needCsrf = !['/login', '/inscription', '/waitlist', '/setup'].includes(p);
+    const needCsrf = !['/login', '/inscription', '/waitlist', '/setup', '/admin/login'].includes(p);
     if (needCsrf && (!s || form.get('csrf') !== s.csrf)) return send(res, 403, page(req, t('t_err'), `<div class="flash">${t('csrf')}</div>`));
     const origin = req.headers.origin; if (origin && !/^https?:\/\/(www\.)?iwayback\.shop$/.test(origin) && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin) && !(SELFHOST && origin.replace(/^https?:\/\//, '') === String(req.headers.host || ''))) return send(res, 403, 'Bad origin', 'text/plain');
   }
@@ -934,7 +1021,15 @@ async function handle(req, res) {
     }
     if (M === 'GET' && (p === '/' || p === '/setup')) return send(res, 200, setupPage(req));
   }
-  if (p === '/' && M === 'GET') return req.user ? redirect(res, '/panel') : send(res, 200, SELFHOST ? selfHomePage(req) : homePage(req));
+  if (p === '/' && M === 'GET') return SELFHOST ? (req.user ? redirect(res, '/panel') : send(res, 200, selfHomePage(req))) : send(res, 200, landingPage(req));
+  if (!SELFHOST && p === '/admin/login' && M === 'POST') {
+    if (limited(clientIp(req), 'adminlogin', 8, 900e3)) return send(res, 429, adminLoginPage(req, true));
+    if (!mrsLogin(form.get('user'), form.get('pass'))) { console.log('admin : connexion refusée', clientIp(req)); return send(res, 401, adminLoginPage(req, true)); }
+    const a = adminUser(); if (!a) return send(res, 500, adminLoginPage(req, true));
+    setSession(res, a.id); return redirect(res, '/admin');
+  }
+  if (!SELFHOST && !req.user && (p === '/admin' || p === '/panel') && M === 'GET') return send(res, 200, adminLoginPage(req, false));
+  if (!SELFHOST && p === '/login') return redirect(res, '/admin'); // plus de connexion par code sur le web (l'iPhone garde /api/login)
   if (p === '/login' && M === 'POST') {
     if (limited(clientIp(req), 'login')) return ko('/', 'f_toomany');
     const usr = userForCode(form.get('code'));

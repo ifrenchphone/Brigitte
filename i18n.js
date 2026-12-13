@@ -8,7 +8,7 @@ const D = {
   nav_admin: ['Admin', 'Admin'],
   nav_login: ['Connexion', 'Log in'],
   nav_logout: ['Déconnexion', 'Log out'],
-  footer: ['Brigitte — bridges pour iOS 6 · un projet <a href="/repo/">iwayback.shop</a> · bêta privée', 'Brigitte — bridges for iOS 6 · an <a href="/repo/">iwayback.shop</a> project · private beta'],
+  footer: ['Brigitte — bridges pour iOS 6 · un projet <a href="/repo/">iwayback.shop</a> · open source, licence MIT', 'Brigitte — bridges for iOS 6 · an <a href="/repo/">iwayback.shop</a> project · open source, MIT license'],
   back_panel: ['◂ Retour au panel', '◂ Back to panel'],
   back_home: ['Retour à l\'accueil', 'Back to home'],
   t_home: ['Accueil', 'Home'], t_signup: ['Inscription', 'Sign up'], t_pw: ['Mot de passe', 'Password'], t_err: ['Erreur', 'Error'], t_404: ['Page introuvable', 'Page not found'],

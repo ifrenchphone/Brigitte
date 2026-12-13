@@ -32,7 +32,7 @@ module.exports = function engines({ db, unseal, KEY, DATA_DIR, PUBLIC_URL, FBQ_D
 
   // (13 déc. 2026) plafond mémoire PAR moteur : chaque moteur (node + son Chromium) va dans son propre cgroup
   // sous celui du service (systemd Delegate=yes). ENGINE_MEM_MB par moteur (800 par défaut). Sans délégation : rien.
-  const ENGINE_MEM = (+process.env.ENGINE_MEM_MB || 800) * 1048576;
+  const ENGINE_MEM = (process.env.ENGINE_MEM_MB === '0' ? 0 : (+process.env.ENGINE_MEM_MB || 800)) * 1048576;
   const CG = (() => {
     try {
       const rel = (/^0::(.*)$/m.exec(fs.readFileSync('/proc/self/cgroup', 'utf8')) || [])[1]; if (!rel) return null;
@@ -45,14 +45,15 @@ module.exports = function engines({ db, unseal, KEY, DATA_DIR, PUBLIC_URL, FBQ_D
   })();
   const cgName = cid => 'eng-' + cid.replace(/[^A-Za-z0-9]/g, '');
   // Messenger : page messenger.com (~700 Mo) + page annexe -> plafond plus haut
-  const memFor = app => app === 'messenger' ? (+process.env.ENGINE_MEM_MB_MESSENGER || 1100) * 1048576 : app === 'twitter' ? (+process.env.ENGINE_MEM_MB_TWITTER || 1000) * 1048576 : ENGINE_MEM;
+  const memFor = app => !ENGINE_MEM ? 0 : app === 'messenger' ? (+process.env.ENGINE_MEM_MB_MESSENGER || 1100) * 1048576 : app === 'twitter' ? (+process.env.ENGINE_MEM_MB_TWITTER || 1000) * 1048576 : ENGINE_MEM;
   function cgPut(cid, pid, lim = ENGINE_MEM) {
     if (!CG) return;
     const d = CG + '/' + cgName(cid);
     try {
       fs.mkdirSync(d, { recursive: true });
-      fs.writeFileSync(d + '/memory.high', String(Math.floor(lim * 0.9)));
-      fs.writeFileSync(d + '/memory.max', String(lim));
+      // ENGINE_MEM_MB=0 : pas de plafond (le moteur est seulement suivi, pour la page Mémoire)
+      fs.writeFileSync(d + '/memory.high', lim > 0 ? String(Math.floor(lim * 0.9)) : 'max');
+      fs.writeFileSync(d + '/memory.max', lim > 0 ? String(lim) : 'max');
       try { fs.writeFileSync(d + '/memory.swap.max', String(128 * 1048576)); } catch { }
       try { fs.writeFileSync(d + '/memory.oom.group', '1'); } catch { }
       fs.writeFileSync(d + '/cgroup.procs', String(pid));
