@@ -1,0 +1,20 @@
+# Brigitte — build and start:   docker compose up -d --build
+# Then open http://<your machine's IP>:8484/brigitte   (start-mac.command / start-linux.sh fill in the IP for you)
+services:
+  brigitte:
+    build: .
+    image: brigitte:local
+    container_name: brigitte
+    restart: unless-stopped
+    ports:
+      - "8484:8484"
+    environment:
+      # LAN IP of this machine: the iPhone must be able to reach it
+      - BRIGITTE_HOST=${BRIGITTE_HOST:-}
+      # signed updates from iwayback.shop (set to "off" to only update with git pull + rebuild)
+      - BRIGITTE_UPDATE_URL=${BRIGITTE_UPDATE_URL:-https://iwayback.shop/brigitte/update/manifest.json}
+    volumes:
+      - brigitte-data:/data
+    shm_size: 512mb
+volumes:
+  brigitte-data:

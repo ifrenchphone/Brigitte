@@ -1,0 +1,10 @@
+--- !tapi-tbd-v3
+archs:           [ armv7 ]
+platform:        ios
+install-name:    /usr/lib/libsqlite3.dylib
+current-version: 9.6.0
+compatibility-version: 9.0.0
+exports:
+  - archs:       [ armv7 ]
+    symbols:     [ _wap_stub_sqlite ]
+...

@@ -1,0 +1,2 @@
+{ "name": "fbbridge", "version": "0.1.0", "private": true, "description": "Brigitte — bridge Facebook iOS 6 (Facebook 11.0) — leo vza", "main": "server.js",
+  "scripts": { "start": "node server.js" }, "dependencies": { "playwright": "^1.49.0" } }

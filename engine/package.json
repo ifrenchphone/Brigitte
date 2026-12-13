@@ -1,0 +1,23 @@
+{
+  "name": "xbridge",
+  "version": "1.1.0",
+  "description": "Passerelle X (Twitter) -> API v1.1 pour Twitter for iOS 6",
+  "type": "module",
+  "bin": { "xbridge": "./bin/xbridge.js" },
+  "scripts": {
+    "start": "node bin/xbridge.js serve",
+    "login": "node bin/xbridge.js login",
+    "keygen": "node bin/xbridge.js keygen",
+    "keys": "node bin/xbridge.js keys"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.21.1",
+    "playwright": "^1.48.0"
+  },
+  "//": "SQLite : node:sqlite (intégré à Node >= 24) est utilisé en priorité. better-sqlite3 n'est qu'un repli pour Node 20/22 — il est optionnel, un échec de compilation n'interrompt pas l'installation.",
+  "optionalDependencies": {
+    "better-sqlite3": "^11.10.0"
+  }
+}

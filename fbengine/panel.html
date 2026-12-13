@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FBBridge · Brigitte</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e3e6eb repeating-linear-gradient(90deg,#dfe2e8 0 2px,#e6e9ee 2px 4px);color:#1d2129;font:14px/1.45 -apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(#4e69a2 0,#3b5998 50%,#2f4b86 51%,#2a4479 100%);border-bottom:1px solid #1b2c52;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 4px 14px -6px rgba(0,0,0,.5);color:#fff}
+.bar{max-width:1180px;margin:0 auto;padding:0 18px;height:52px;display:flex;align-items:center;gap:12px}
+.logo{width:30px;height:30px;border-radius:7px;background:linear-gradient(#fff,#dfe5f1);color:#3b5998;font:900 22px/30px Helvetica,Arial;text-align:center;box-shadow:0 1px 2px rgba(0,0,0,.4),inset 0 -2px 0 rgba(0,0,0,.08)}
+.bar h1{margin:0;font-size:17px;text-shadow:0 -1px 0 rgba(0,0,0,.4)}.bar h1 small{font-weight:400;opacity:.75;margin-left:6px;font-size:13px}
+.bar .sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:20px;background:rgba(0,0,0,.25);box-shadow:inset 0 1px 2px rgba(0,0,0,.4);font-size:12px}
+.dot{width:8px;height:8px;border-radius:50%;background:#8a94a6}.dot.on{background:#43d769;box-shadow:0 0 6px #43d769;animation:p 1.8s infinite}.dot.warn{background:#ffb340}
+@keyframes p{50%{opacity:.35}}
+main{max-width:1180px;margin:0 auto;padding:18px;display:grid;grid-template-columns:360px minmax(0,1fr);gap:18px;align-items:start}
+.card{background:#fff;border:1px solid #a9afb9;border-radius:9px;box-shadow:0 1px 0 rgba(255,255,255,.8),0 2px 6px -3px rgba(0,0,0,.25);margin-bottom:16px;overflow:hidden}
+.card h2{margin:0;padding:9px 14px;font-size:13px;letter-spacing:.03em;text-transform:uppercase;color:#4c566c;background:linear-gradient(#f7f8fa,#e9ecf0);border-bottom:1px solid #c8cdd5;text-shadow:0 1px 0 #fff}
+.pad{padding:12px 14px}
+.who{display:flex;gap:12px;align-items:center}.who img{width:54px;height:54px;border-radius:8px;object-fit:cover;background:#d5d9e0;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.who b{display:block;font-size:16px}.mut{color:#6b7383;font-size:12.5px}
+label{display:block;font-size:12px;font-weight:700;color:#4c566c;margin:8px 0 3px}
+input{width:100%;padding:8px 10px;border:1px solid #a9afb9;border-radius:6px;font:13px Menlo,monospace;box-shadow:inset 0 1px 2px rgba(0,0,0,.12)}
+button{cursor:pointer;margin-top:10px;padding:7px 14px;border-radius:6px;border:1px solid #1e3e7e;background:linear-gradient(#6d8fd0,#3b5998 55%,#344f88);color:#fff;font-weight:700;font-size:13px;text-shadow:0 -1px 0 rgba(0,0,0,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 1px 1px rgba(0,0,0,.2)}
+button.sec{border-color:#9aa1ad;background:linear-gradient(#fff,#e2e5ea);color:#333;text-shadow:0 1px 0 #fff}
+button:disabled{opacity:.55;cursor:wait}
+.msg{margin-top:10px;padding:8px 10px;border-radius:6px;font-size:13px;display:none}.msg.ok{display:block;background:#e5f6e8;color:#1f6b2e}.msg.ko{display:block;background:#fde8e6;color:#9b2316}
+details{margin-top:8px}summary{cursor:pointer;color:#3b5998;font-size:12.5px}
+ol.help{margin:6px 0 0;padding-left:18px;font-size:12.5px;color:#4c566c}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px}.kv span:nth-child(odd){color:#6b7383}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);text-align:center}.stats div{padding:9px 4px;border-left:1px solid #e3e6eb}.stats div:first-child{border:0}.stats b{display:block;font-size:20px}.stats span{font-size:11px;color:#6b7383}
+.feed{list-style:none;margin:0;padding:0;max-height:340px;overflow:auto;border-top:1px solid #e3e6eb}.feed li{padding:7px 14px;border-top:1px solid #eef0f3;font-size:12.5px}.feed li:first-child{border:0}.feed b{color:#3b5998}.feed small{display:block;color:#6b7383;margin-top:2px}
+.list{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto}.list li{display:flex;justify-content:space-between;gap:8px;padding:6px 14px;border-top:1px solid #eef0f3;font:12px Menlo,monospace}.list li:first-child{border:0}.list li em{font-style:normal;color:#6b7383}
+.tools{display:flex;gap:8px;align-items:center;padding:8px 14px;border-bottom:1px solid #e3e6eb}.tools input{max-width:260px;font-family:inherit}.tools button{margin:0}.tools label{margin:0;font-weight:400;display:flex;gap:5px;align-items:center}.tools label input{width:auto}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{position:sticky;top:0;background:#f2f4f7;text-align:left;padding:6px 10px;color:#6b7383;font-weight:600;border-bottom:1px solid #d5d9e0}
+td{padding:5px 10px;border-bottom:1px solid #eef0f3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:520px}
+tr.row{cursor:pointer}tr.row:hover td{background:#f3f6fc}tr.sel td{background:#e3ebfa}
+tr.new td{animation:hl 1.2s ease-out}@keyframes hl{from{background:#fff7c4}}
+.k{display:inline-block;min-width:62px;text-align:center;padding:0 6px;border-radius:9px;font-size:11px;font-weight:700}
+.k.served{background:#dff3e3;color:#21713a}.k.fake{background:#e7ecfa;color:#34508f}.k.unknown{background:#fde3d4;color:#a4430e}.k.error{background:#fbd5d1;color:#9b2316}
+.wrap{max-height:52vh;overflow:auto}
+pre{margin:0;padding:12px 14px;max-height:46vh;overflow:auto;background:#1e2129;color:#dfe5ee;font:12px/1.5 Menlo,monospace;white-space:pre-wrap;word-break:break-all}
+.tabs{display:flex;gap:2px;padding:6px 10px 0;background:#2a2e38}.tabs a{padding:5px 12px;border-radius:6px 6px 0 0;color:#aab3c2;cursor:pointer;font-size:12px}.tabs a.on{background:#1e2129;color:#fff}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="bar"><div class="logo">f</div><h1>FBBridge <small>Brigitte · Facebook 11.0 pour iOS 6</small></h1><div class="sp"></div>
+<span class="pill"><i class="dot" id="dApp"></i><span id="tApp">iPhone : en attente</span></span></div></header>
+<main>
+<div>
+  <div class="card"><h2>Compte Facebook</h2><div class="pad" id="acc"></div></div>
+  <div class="card"><h2>Fil d'actualité <span class="mut" style="text-transform:none" id="engT"></span></h2><div class="pad" style="padding-bottom:6px"><div class="kv" id="eng"></div><button class="sec" id="frf" style="margin-top:8px">Rafraîchir maintenant</button></div><ul class="feed" id="feed"></ul></div>
+  <div class="card"><h2>Messenger <span class="mut" style="text-transform:none">· sonde facebook.com/messages</span></h2><div class="pad"><div class="kv" id="mst"></div><button class="sec" id="mprobe" style="margin:8px 0 0">Sonder Messenger</button><pre id="mres" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0"></pre></div><ul class="feed" id="minb"></ul></div>
+  <div class="card"><h2>Notifications <span class="mut" style="text-transform:none" id="ntT"></span></h2><div class="pad" style="padding:8px 14px"><button class="sec" id="nsim" style="margin:0">Simuler 3 non vues (test du badge)</button></div><ul class="feed" id="nts"></ul></div>
+  <div class="card"><h2>iPhone</h2><div class="pad"><div class="kv" id="dev"></div>
+    <details><summary>Brancher l'iPhone</summary><ol class="help">
+      <li>Facebook 11.0 installée sur l'iPhone, tweak Brigitte présent.</li>
+      <li>Réglages Brigitte : patch <code>com.facebook.Facebook</code> → <code id="addr"></code></li>
+      <li>Ouvrir Facebook, se connecter avec n'importe quel e-mail / mot de passe : le bridge répond avec ton compte.</li>
+    </ol></details></div></div>
+  <div class="card"><h2>Activité</h2><div class="stats" id="stats"></div></div>
+  <div class="card"><h2>À compléter <span class="mut" style="text-transform:none">· endpoints sans réponse réelle</span></h2><ul class="list" id="unk"></ul></div>
+  <div class="card"><h2>Requêtes GraphQL (factices)</h2><ul class="list" id="fq"></ul></div>
+</div>
+<div>
+  <div class="card"><h2>Requêtes de l'app, en direct</h2>
+    <div class="tools"><input id="flt" placeholder="Filtrer (nom, chemin, statut)…"><label><input type="checkbox" id="noise" checked> masquer les statistiques</label><span class="sp" style="flex:1"></span><button class="sec" id="clr">Vider</button></div>
+    <div class="wrap"><table><thead><tr><th>Heure</th><th>Statut</th><th>Requête</th><th>Chemin</th><th>Taille</th></tr></thead><tbody id="log"></tbody></table></div>
+  </div>
+  <div class="card" id="det" style="display:none"><h2 id="detT">Détail</h2><div class="tabs"><a data-t="params" class="on">Paramètres</a><a data-t="resp">Réponse</a></div><pre id="detP"></pre></div>
+</div>
+</main>
+<script>
+const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const ago = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? `il y a ${s} s` : s < 3600 ? `il y a ${Math.round(s / 60)} min` : `il y a ${Math.round(s / 3600)} h`; };
+const hm = t => new Date(t).toLocaleTimeString('fr-FR');
+const NOISE = /logging\.clientevent|attributions|registerPushCallback/;
+let since = 0, rows = [], cur = null, curTab = 'params';
+
+function accView(st) {
+  const a = st.account;
+  if (st.connecting) return `<p class="mut">Vérification de la session dans Chromium… (10 à 30 s)</p>`;
+  if (a) return `<div class="who"><img src="${a.picUrl || '/ph.jpg'}" alt=""><div><b>${esc(a.name)}</b><span class="mut">id ${esc(a.id)} · vérifié ${ago(a.checked)}</span></div></div>
+    <p class="mut" style="margin:10px 0 0">L'app reçoit ton nom et ta photo. Fil, notifications et profils : encore factices.</p>
+    <button class="sec" id="rchk">Revérifier</button> <button class="sec" id="disc">Déconnecter</button>`;
+  return `<p class="mut" style="margin-top:0">Colle les cookies de ta session facebook.com (de préférence un compte secondaire).</p>
+    <label for="cu">c_user</label><input id="cu" inputmode="numeric" autocomplete="off" placeholder="1000…">
+    <label for="xs">xs</label><input id="xs" type="password" autocomplete="off">
+    <label for="dt">datr <span class="mut">(facultatif)</span></label><input id="dt" type="password" autocomplete="off">
+    <button id="con">Connecter</button><div class="msg" id="cmsg"></div>
+    <details><summary>Où trouver ces cookies ?</summary><ol class="help"><li>Sur ton Mac, connecte-toi à facebook.com dans Chrome ou Safari.</li><li>Outils de développement ▸ Application (Chrome) ou Stockage (Safari) ▸ Cookies ▸ facebook.com.</li><li>Copie les valeurs de <code>c_user</code>, <code>xs</code> et <code>datr</code>. Ils restent sur ce Mac (data/account.json).</li></ol></details>`;
+}
+let lastAcc = '';
+async function state() {
+  const st = await (await fetch('/panel/api/state')).json();
+  { const m = st.messenger || {}; $('#mst').innerHTML = `<b>Page messenger.com</b><span>${m.running ? 'ouverte' : 'fermée'}${m.error ? ' · ' + esc(m.error) : ''}</span><b>Données</b><span>${m.threads || 0} discussions · ${m.contacts || 0} contacts · ${m.page || 0} dans la page · ${m.frames || 0} trames</span>`;
+    $('#minb').innerHTML = (st.inbox || []).map(t => `<li><b>${t.unread ? '● ' : ''}${esc(t.title)}</b> <span class="mut">${t.group ? 'groupe' : 'à deux'}${t.e2ee ? ' · chiffrée' : ''} · ${t.src} · ${t.parts} pers.</span><br><span class="mut">${esc(t.snippet)}</span></li>`).join(''); }
+  const key = JSON.stringify([st.account, st.connecting]);
+  if (key !== lastAcc && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#acc'))) { lastAcc = key; $('#acc').innerHTML = accView(st); bindAcc(); }
+  const a = st.lastApp, live = a && Date.now() - a.t < 90e3;
+  $('#dApp').className = 'dot' + (live ? ' on' : a ? ' warn' : '');
+  $('#tApp').textContent = a ? `iPhone : ${live ? 'actif' : 'vu'} ${ago(a.t)}` : 'iPhone : en attente';
+  $('#addr').textContent = st.public || `http://IP-du-Mac:${st.port}`;
+  $('#dev').innerHTML = a ? `<span>Appareil</span><span>${esc(a.dev)} · iOS ${esc(a.ios)}</span><span>App</span><span>Facebook ${esc(a.ver)}</span><span>Adresse</span><span>${esc(String(a.ip).replace('::ffff:', ''))}</span><span>Bridge</span><span>${esc(st.public || '—')}</span>` : `<span>État</span><span>aucune requête reçue</span>`;
+  const g = st.engine || {};
+  $('#engT').textContent = g.running ? (g.busy ? '· lecture en cours…' : '· actif') : '· arrêté';
+  $('#eng').innerHTML = `<span>Publications</span><span>${g.count || 0} en cache</span><span>Dernière lecture</span><span>${g.lastOk ? ago(g.lastOk) : '—'}</span>` + (g.lastError ? `<span>Erreur</span><span style="color:#9b2316">${esc(g.lastError)}</span>` : '');
+  $('#frf').disabled = !st.account || g.busy;
+  $('#feed').innerHTML = (st.feed || []).map(x => `<li><b>${esc(x.who)}</b> ${esc(x.text) || '<span class="mut">(sans texte)</span>'}<small>${x.time ? new Date(x.time * 1000).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}${x.photos ? ' · ' + x.photos + ' photo' + (x.photos > 1 ? 's' : '') : ''}${x.link ? ' · lien' : ''} · ${x.likes} j'aime · ${x.comments} comm.</small></li>`).join('') || '<li class="mut">Rien en cache.</li>';
+  const ns = st.notifs || [], unseen = ns.filter(n => !n.seen).length;
+  $('#ntT').innerHTML = unseen ? `· <span style="display:inline-block;min-width:18px;padding:0 6px;border-radius:9px;background:#e0245e;color:#fff;font-weight:700;text-align:center">${unseen}</span> non vue${unseen > 1 ? 's' : ''}` : '· tout est vu';
+  $('#nts').innerHTML = ns.map(n => `<li style="${n.seen ? '' : 'background:#eef3fb'}">${n.read ? '' : '<b style="color:#3b5998">● </b>'}${esc(n.text)}<small>${n.time ? new Date(n.time * 1000).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''} · ${esc(n.type)}</small></li>`).join('') || '<li class="mut">Rien en cache.</li>';
+  const c = st.counts;
+  $('#stats').innerHTML = [[st.total, 'requêtes'], [c.served || 0, 'servies'], [c.fake || 0, 'factices'], [c.unknown || 0, 'inconnues']].map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join('');
+  $('#unk').innerHTML = st.unknown.length ? st.unknown.map(u => `<li><span>${esc(u.name)}</span><em>×${u.n}</em></li>`).join('') : '<li><span class="mut">Rien pour l\'instant</span></li>';
+  $('#fq').innerHTML = st.fakeQueries.length ? st.fakeQueries.map(([n, k]) => `<li><span>${esc(n)}</span><em>×${k}</em></li>`).join('') : '<li><span class="mut">Rien pour l\'instant</span></li>';
+}
+function bindAcc() {
+  const con = $('#con'), disc = $('#disc');
+  if (con) con.onclick = async () => {
+    con.disabled = true; const m = $('#cmsg'); m.className = 'msg ok'; m.textContent = 'Vérification dans Chromium…';
+    const r = await (await fetch('/panel/api/connect', { method: 'POST', body: JSON.stringify({ c_user: $('#cu').value, xs: $('#xs').value, datr: $('#dt').value }) })).json().catch(() => ({ ok: false, reason: 'error' }));
+    con.disabled = false;
+    if (r.ok) { lastAcc = ''; state(); return; }
+    m.className = 'msg ko';
+    m.textContent = { format: 'Cookies incomplets : c_user = chiffres, xs = longue valeur.', login: 'Facebook demande de se reconnecter : cookies expirés ou incorrects.', checkpoint: 'Facebook demande une vérification de sécurité : ouvre facebook.com sur ton Mac, valide, puis recopie les cookies.', busy: 'Une vérification est déjà en cours.', noname: 'Connecté, mais le nom du profil est illisible.' }[r.reason] || ('Erreur : ' + (r.message || r.reason));
+  };
+  const rchk = $('#rchk'); if (rchk) rchk.onclick = async () => { rchk.disabled = true; rchk.textContent = 'Vérification…'; await fetch('/panel/api/recheck', { method: 'POST' }); lastAcc = ''; state(); };
+  if (disc) disc.onclick = async () => { if (!confirm('Oublier ce compte sur ce Mac ?')) return; await fetch('/panel/api/disconnect', { method: 'POST' }); lastAcc = ''; state(); };
+}
+function draw() {
+  const f = $('#flt').value.toLowerCase(), hide = $('#noise').checked;
+  $('#log').innerHTML = rows.filter(e => (!hide || !NOISE.test(e.path + e.name)) && (!f || (e.name + ' ' + e.path + ' ' + e.kind).toLowerCase().includes(f))).slice(-400).reverse()
+    .map(e => `<tr class="row${e.id === cur ? ' sel' : ''}${e.fresh ? ' new' : ''}" data-id="${e.id}"><td>${hm(e.t)}</td><td><span class="k ${e.kind}">${e.kind}</span></td><td>${esc(e.name)}</td><td>${esc(e.m)} ${esc(e.path)}</td><td>${e.len}</td></tr>`).join('');
+  rows.forEach(e => e.fresh = false);
+}
+async function poll() {
+  const n = await (await fetch('/panel/api/log?since=' + since)).json();
+  if (n.length) { n.forEach(e => e.fresh = true); rows = rows.concat(n).slice(-800); since = n[n.length - 1].id; draw(); }
+}
+async function show(id) {
+  cur = id; draw(); const e = await (await fetch('/panel/api/log/' + id)).json();
+  $('#det').style.display = ''; $('#detT').textContent = `#${e.id} · ${e.name}`; $('#det').dataset.e = JSON.stringify(e); tab(curTab);
+}
+function tab(t) {
+  curTab = t; document.querySelectorAll('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === t));
+  const e = JSON.parse($('#det').dataset.e || '{}'); let txt = '';
+  if (t === 'params') { const p = { ...e.params }; for (const k of ['query_params', 'batch', 'q', 'queries']) if (p[k]) try { p[k] = JSON.parse(p[k]); } catch { } txt = JSON.stringify(p, null, 2); }
+  else { try { txt = JSON.stringify(JSON.parse(e.resp), null, 2); } catch { txt = e.resp; } }
+  $('#detP').textContent = txt;
+}
+$('#log').onclick = ev => { const tr = ev.target.closest('tr.row'); if (tr) show(+tr.dataset.id); };
+document.querySelectorAll('.tabs a').forEach(a => a.onclick = () => tab(a.dataset.t));
+$('#flt').oninput = draw; $('#noise').onchange = draw;
+$('#frf').onclick = async () => { $('#frf').disabled = true; $('#frf').textContent = 'Lecture du fil…'; await fetch('/panel/api/feed/refresh', { method: 'POST' }); $('#frf').textContent = 'Rafraîchir maintenant'; state(); };
+$('#mprobe').onclick = async () => { const b = $('#mprobe'); b.disabled = true; b.textContent = 'Lecture de Messenger (30 s)…'; const r = await (await fetch('/panel/api/messenger/probe', { method: 'POST' })).json().catch(e => ({ error: String(e) })); $('#mres').textContent = JSON.stringify(r, null, 1); b.disabled = false; b.textContent = 'Sonder Messenger'; };
+$('#nsim').onclick = async () => { await fetch('/panel/api/notifs/simulate?n=3', { method: 'POST' }); state(); };
+$('#clr').onclick = async () => { await fetch('/panel/api/clear', { method: 'POST' }); rows = []; draw(); state(); };
+state(); poll(); setInterval(poll, 1500); setInterval(state, 3000);
+</script>
+</body>
+</html>
